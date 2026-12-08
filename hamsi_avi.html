@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Hamsi Avı</title>
+<meta name="claude:search" content="Hamsi Avı is a snake-style arcade game in Turkish. You steer a school of anchovies around the sea and eat plankton without hitting the walls or yourself. Works with arrow keys, WASD, swipes or on-screen buttons. Dark teal sea look. Similar to the classic Snake game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#e9f3f1;--sea:#0e4a5c;--grid:#125a6e;--fish:#e6f1f4;--head:#ff7a59;--food:#ffd166;--ink:#0b2f3a;--btn:#0e4a5c;--btnink:#e9f3f1;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#071e26;--sea:#0a3340;--grid:#0d3f4f;--ink:#d5e8ec;--btn:#17697f;--btnink:#f1fafb}}
+:root[data-theme="dark"]{--bg:#071e26;--sea:#0a3340;--grid:#0d3f4f;--ink:#d5e8ec;--btn:#17697f;--btnink:#f1fafb}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1{margin:0;font-size:2rem;letter-spacing:.5px}
+.bar{display:flex;gap:20px;font-size:1.1rem}
+.wrap{position:relative;width:min(92vw,62vh,460px);aspect-ratio:1}
+canvas{width:100%;height:100%;border-radius:14px;background:var(--sea);touch-action:none;display:block}
+.msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#f1fafb;background:rgba(7,30,38,.72);border-radius:14px;padding:16px}
+.msg b{font-size:1.6rem}
+.msg button,.pad button{background:var(--btn);color:var(--btnink);border:0;border-radius:12px;font:inherit;font-size:1.1rem;padding:10px 22px;cursor:pointer}
+.msg button:focus-visible,.pad button:focus-visible{outline:3px solid var(--head);outline-offset:2px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:6px}
+.pad button{padding:0;font-size:1.4rem}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.hint{font-size:.9rem;opacity:.75;margin:0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>Hamsi Avı</h1>
+<div class="bar"><span>Puan: <b id="s">0</b></span><span>En yüksek: <b id="b">0</b></span></div>
+<div class="wrap">
+<canvas id="c" width="460" height="460"></canvas>
+<div class="msg" id="m"><b>Hamsi Avı</b><span>Hamsi sürünü yönlendir, planktonları ye.<br>Duvara ya da kendine çarpma.</span><button id="go">Başla</button></div>
+</div>
+<div class="pad"><button class="u" data-d="u" aria-label="Yukarı">▲</button><button class="l" data-d="l" aria-label="Sola">◀</button><button class="d" data-d="d" aria-label="Aşağı">▼</button><button class="r" data-d="r" aria-label="Sağa">▶</button></div>
+<p class="hint">Ok tuşları veya WASD. Duraklatmak için boşluk.</p>
+<script>
+(function(){
+var N=20,cv=document.getElementById('c'),x=cv.getContext('2d'),C=cv.width/N;
+var $=function(i){return document.getElementById(i)};
+var snake,dir,next,food,score,best=0,timer,running=false,paused=false;
+try{best=+localStorage.getItem('hamsi-best')||0}catch(e){}
+$('b').textContent=best;
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function place(){do{food={x:Math.random()*N|0,y:Math.random()*N|0}}while(snake.some(function(p){return p.x==food.x&&p.y==food.y}))}
+function start(){
+snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir=next={x:1,y:0};score=0;$('s').textContent=0;
+place();running=true;paused=false;$('m').classList.add('hidden');loop()}
+function delay(){return Math.max(60,150-score*4)}
+function loop(){clearTimeout(timer);if(!running||paused)return;step();draw();if(running)timer=setTimeout(loop,delay())}
+function step(){
+dir=next;var h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(function(p){return p.x==h.x&&p.y==h.y})){return over()}
+snake.unshift(h);
+if(h.x==food.x&&h.y==food.y){score++;$('s').textContent=score;place()}else snake.pop()}
+function over(){
+running=false;
+if(score>best){best=score;$('b').textContent=best;try{localStorage.setItem('hamsi-best',best)}catch(e){}}
+$('m').innerHTML='<b>Oyun bitti</b><span>Puanın: '+score+'</span><button id="go">Tekrar oyna</button>';
+$('m').classList.remove('hidden');$('go').onclick=start;$('go').focus()}
+function draw(){
+x.fillStyle=css('--sea');x.fillRect(0,0,cv.width,cv.height);
+x.strokeStyle=css('--grid');x.lineWidth=1;
+for(var i=1;i<N;i++){x.beginPath();x.moveTo(i*C,0);x.lineTo(i*C,cv.height);x.moveTo(0,i*C);x.lineTo(cv.width,i*C);x.stroke()}
+x.fillStyle=css('--food');x.beginPath();x.arc(food.x*C+C/2,food.y*C+C/2,C*.3,0,7);x.fill();
+snake.forEach(function(p,i){
+x.fillStyle=i?css('--fish'):css('--head');
+var r=i?C*.38:C*.46,s=1-i*.015;
+x.beginPath();x.ellipse(p.x*C+C/2,p.y*C+C/2,r*Math.max(s,.7),r*Math.max(s,.7),0,0,7);x.fill()});
+var h=snake[0];x.fillStyle='#0b2f3a';
+var ex=dir.y?[-.18,.18]:[.12,.12],ey=dir.y?[.12*dir.y,.12*dir.y]:[-.18,.18];
+for(var k=0;k<2;k++){x.beginPath();x.arc(h.x*C+C/2+ex[k]*C*(dir.y?1:dir.x),h.y*C+C/2+ey[k]*C,C*.06,0,7);x.fill()}}
+function turn(d){
+var v={u:{x:0,y:-1},d:{x:0,y:1},l:{x:-1,y:0},r:{x:1,y:0}}[d];
+if(!v||!running)return;
+if(v.x==-dir.x&&v.y==-dir.y)return;
+next=v}
+document.addEventListener('keydown',function(e){
+var k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',W:'u',S:'d',A:'l',D:'r'}[e.key];
+if(k){e.preventDefault();turn(k)}
+if(e.key==' '){e.preventDefault();if(running){paused=!paused;if(!paused)loop()}else if(!$('m').classList.contains('hidden')){start()}}});
+Array.prototype.forEach.call(document.querySelectorAll('.pad button'),function(b){
+b.addEventListener('click',function(){turn(b.dataset.d)})});
+var t0;
+cv.addEventListener('touchstart',function(e){t0=e.touches[0]},{passive:true});
+cv.addEventListener('touchend',function(e){
+if(!t0)return;var t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;
+if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'))});
+$('go').onclick=start;
+snake=[{x:10,y:10}];dir={x:1,y:0};food={x:15,y:10};draw();
+})();
+</script>
+</body>
+</html>
